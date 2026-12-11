@@ -35,9 +35,12 @@ function Looming() {
 
 export default function ShadowFigure() {
   return (
-    <Canvas camera={{ position: [0, 0, 4], fov: 50 }} dpr={[1, 1.5]}>
-      <color attach="background" args={["#020304"]} />
-      <fog attach="fog" args={["#020304", 4, 14]} />
+    <Canvas
+      camera={{ position: [0, 0, 4], fov: 50 }}
+      dpr={[1, 1.5]}
+      gl={{ alpha: true }}
+    >
+      <fog attach="fog" args={["#030405", 4, 14]} />
       <ambientLight intensity={0.05} />
       <Looming />
     </Canvas>

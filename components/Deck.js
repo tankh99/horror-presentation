@@ -3,27 +3,47 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useSpring } from "framer-motion";
 import { slides } from "./slides";
-import { startDrone } from "./drone";
+import { createSoundscape } from "./soundscape";
+
+const sectionVariants = {
+  initial: (cut) => (cut ? { opacity: 0 } : { opacity: 0, filter: "blur(10px)" }),
+  animate: (cut) => ({
+    opacity: 1,
+    filter: "blur(0px)",
+    transition: { duration: cut ? 0.05 : 0.8 },
+  }),
+  exit: (cut) => ({
+    opacity: 0,
+    filter: cut ? "blur(0px)" : "blur(10px)",
+    transition: { duration: cut ? 0.05 : 0.8 },
+  }),
+};
 
 export default function Deck() {
   const [index, setIndex] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
-  const droneRef = useRef(null);
+  const soundRef = useRef(null);
   const total = slides.length;
+  const scene = slides[index];
 
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
 
   const toggleSound = useCallback(() => {
-    if (droneRef.current) {
-      droneRef.current.stop();
-      droneRef.current = null;
+    if (soundRef.current) {
+      soundRef.current.stop();
+      soundRef.current = null;
       setSoundOn(false);
     } else {
-      droneRef.current = startDrone();
+      soundRef.current = createSoundscape();
+      soundRef.current.setMode(scene.sound ?? "dark");
       setSoundOn(true);
     }
-  }, []);
+  }, [scene.sound]);
+
+  useEffect(() => {
+    if (scene.sound) soundRef.current?.setMode(scene.sound);
+  }, [index, scene.sound]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -46,7 +66,7 @@ export default function Deck() {
   }, [next, prev, toggleSound, total]);
 
   useEffect(() => {
-    return () => droneRef.current?.stop();
+    return () => soundRef.current?.stop();
   }, []);
 
   const progress = useSpring(index / Math.max(total - 1, 1), { stiffness: 80, damping: 20 });
@@ -55,20 +75,26 @@ export default function Deck() {
     progress.set(index / Math.max(total - 1, 1));
   }, [index, progress, total]);
 
-  const Current = slides[index];
+  const Current = scene.render;
 
   return (
-    <main className="deck" onClick={next}>
+    <main
+      className="deck"
+      onClick={() => {
+        if (!scene.hold) next();
+      }}
+    >
       <motion.div className="progress" style={{ scaleX: progress }} />
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" custom={scene.cut}>
         <motion.section
           key={index}
           className="slide"
-          initial={{ opacity: 0, filter: "blur(10px)" }}
-          animate={{ opacity: 1, filter: "blur(0px)" }}
-          exit={{ opacity: 0, filter: "blur(10px)" }}
-          transition={{ duration: 0.8 }}
+          custom={scene.cut}
+          variants={sectionVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
         >
           <Current />
         </motion.section>
